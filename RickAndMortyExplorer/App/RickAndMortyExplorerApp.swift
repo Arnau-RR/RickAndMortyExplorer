@@ -16,7 +16,8 @@ struct RickAndMortyExplorerApp: App {
         WindowGroup {
             SearchView(
                 viewModel: SearchViewModel(
-                    searchCharactersUseCase: container.searchCharactersUseCase
+                    searchCharactersUseCase: container.searchCharactersUseCase,
+                    getCharacterDetailUseCase: container.getCharacterDetailUseCase
                 )
             )
         }

@@ -52,11 +52,6 @@ struct CharacterRowView: View {
 
             Spacer()
             
-            Image(systemName: "chevron.forward")
-                .resizable()
-                .frame(width: 5, height: 10)
-                .padding(.trailing, 10)
-            
         }
         .padding(.vertical, 5)
     }

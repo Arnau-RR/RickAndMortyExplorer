@@ -37,7 +37,13 @@ struct SearchView: View {
                 
                 } else {
                     List(viewModel.characters) { character in
-                        CharacterRowView(character: character)
+                        NavigationLink {
+                            DetailView(
+                                viewModel: viewModel.makeDetailViewModel(for: character)
+                            )
+                        } label: {
+                            CharacterRowView(character: character)
+                        }
                     }
                     .listStyle(.plain)
                 }

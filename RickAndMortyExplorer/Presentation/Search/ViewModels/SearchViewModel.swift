@@ -18,11 +18,14 @@ final class SearchViewModel: ObservableObject {
     @Published private(set) var hasSearched = false
     
     private let searchCharactersUseCase: SearchCharactersUseCase
+    private let getCharacterDetailUseCase: GetCharacterDetailUseCase
+
     private var searchTask: Task<Void, Never>?
     private var currentSearchID = UUID()
     
-    init(searchCharactersUseCase: SearchCharactersUseCase) {
+    init(searchCharactersUseCase: SearchCharactersUseCase, getCharacterDetailUseCase: GetCharacterDetailUseCase) {
         self.searchCharactersUseCase = searchCharactersUseCase
+        self.getCharacterDetailUseCase = getCharacterDetailUseCase
     }
     
     // MARK: - Search
@@ -104,5 +107,12 @@ final class SearchViewModel: ObservableObject {
         searchTask?.cancel()
         searchTask = nil
         isLoading = false
+    }
+    
+    func makeDetailViewModel(for character: RMCharacter) -> DetailViewModel {
+        DetailViewModel(
+            characterID: character.id,
+            getCharacterDetailUseCase: getCharacterDetailUseCase
+        )
     }
 }
