@@ -6,27 +6,20 @@
 //
 
 import SwiftUI
-import SwiftData
 
 @main
 struct RickAndMortyExplorerApp: App {
-//    var sharedModelContainer: ModelContainer = {
-//        let schema = Schema([
-//            Item.self,
-//        ])
-//        let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
-//
-//        do {
-//            return try ModelContainer(for: schema, configurations: [modelConfiguration])
-//        } catch {
-//            fatalError("Could not create ModelContainer: \(error)")
-//        }
-//    }()
+
+    private let container = AppContainer()
 
     var body: some Scene {
         WindowGroup {
-            SearchView()
+            SearchView(
+                viewModel: SearchViewModel(
+                    searchCharactersUseCase: container.searchCharactersUseCase
+                )
+            )
         }
-        //.modelContainer(sharedModelContainer)
     }
 }
+
