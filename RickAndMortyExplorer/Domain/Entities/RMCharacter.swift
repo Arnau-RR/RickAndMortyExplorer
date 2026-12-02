@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct RMCharacter: Identifiable, Equatable {
+struct RMCharacter: Identifiable, Equatable, Sendable {
 
     let id: Int
     let name: String
