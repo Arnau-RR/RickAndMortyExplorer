@@ -15,12 +15,25 @@ struct APIClient {
         self.session = session
     }
 
+    
     func get<T: Decodable>(url: URL) async throws -> T {
-
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
 
-        let (data, response) = try await session.data(for: request)
+        let data: Data
+        let response: URLResponse
+
+        do {
+            (data, response) = try await session.data(for: request)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch let error as URLError {
+            if error.code == .cancelled {
+                throw CancellationError()
+            }
+
+            throw APIError.networkError
+        }
 
         guard let httpResponse = response as? HTTPURLResponse else {
             throw APIError.invalidResponse
@@ -36,4 +49,5 @@ struct APIClient {
             throw APIError.decodingError
         }
     }
+
 }

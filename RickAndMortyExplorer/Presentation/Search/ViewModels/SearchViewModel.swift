@@ -69,11 +69,24 @@ final class SearchViewModel: ObservableObject {
                 
             } catch is CancellationError {
                 return
-                
+
+            } catch SearchError.network {
+                guard currentSearchID == searchID else { return }
+                errorMessage = "No hay conexión. Comprueba tu conexión a Internet."
+
+            } catch SearchError.server {
+                guard currentSearchID == searchID else { return }
+                errorMessage = "El servidor no está disponible. Inténtalo más tarde."
+
+            } catch SearchError.unexpected {
+                guard currentSearchID == searchID else { return }
+                errorMessage = "Ha ocurrido un error inesperado."
+
             } catch {
                 guard currentSearchID == searchID else { return }
                 errorMessage = "No se han podido cargar los personajes."
             }
+
         }
     }
     

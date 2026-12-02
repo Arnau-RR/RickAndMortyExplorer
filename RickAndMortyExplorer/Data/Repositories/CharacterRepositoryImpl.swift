@@ -54,8 +54,30 @@ struct CharacterRepositoryImpl: CharacterRepository {
 
         // Ask API
 
-        let response: CharacterResponseDTO =
-            try await apiClient.get(url: url)
+        let response: CharacterResponseDTO
+
+        do {
+            response = try await apiClient.get(url: url)
+
+        } catch APIError.httpError(404) {
+            // If User Not Found In API, Return Empty List
+            try Task.checkCancellation()
+            await cache.insert([], for: query)
+            return []
+
+        } catch is CancellationError {
+            throw CancellationError()
+
+        } catch APIError.networkError {
+            throw SearchError.network
+
+        } catch APIError.httpError(let statusCode)
+            where (500...599).contains(statusCode) {
+            throw SearchError.server
+
+        } catch {
+            throw SearchError.unexpected
+        }
 
         try Task.checkCancellation()
 

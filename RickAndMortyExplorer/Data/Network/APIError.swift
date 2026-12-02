@@ -10,4 +10,6 @@ enum APIError: Error {
     case invalidResponse
     case httpError(Int)
     case decodingError
+    case networkError
 }
+
