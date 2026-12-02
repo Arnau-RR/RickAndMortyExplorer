@@ -15,6 +15,7 @@ final class SearchViewModel: ObservableObject {
     @Published private(set) var characters: [RMCharacter] = []
     @Published private(set) var isLoading = false
     @Published private(set) var errorMessage: String?
+    @Published private(set) var hasSearched = false
     
     private let searchCharactersUseCase: SearchCharactersUseCase
     private var searchTask: Task<Void, Never>?
@@ -47,6 +48,7 @@ final class SearchViewModel: ObservableObject {
         
         isLoading = true
         errorMessage = nil
+        hasSearched = true
         
         searchTask = Task {
             defer {
@@ -88,6 +90,13 @@ final class SearchViewModel: ObservableObject {
             }
 
         }
+    }
+    
+    func clearResults() {
+        characters = []
+        errorMessage = nil
+        isLoading = false
+        hasSearched = false
     }
     
     func cancelSearch() {

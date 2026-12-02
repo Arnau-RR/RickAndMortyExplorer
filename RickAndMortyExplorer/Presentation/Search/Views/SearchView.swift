@@ -17,55 +17,65 @@ struct SearchView: View {
 
     var body: some View {
         NavigationStack {
-            VStack {
-                // Buscador
-                HStack {
-                    TextField("Busca un personaje...", text: $viewModel.query)
-                        .textFieldStyle(.roundedBorder)
-                        .submitLabel(.search)
-                        .onSubmit {
-                            viewModel.search()
-                        }
-
-                    Button {
-                        viewModel.search()
-                    } label: {
-                        Image(systemName: "magnifyingglass")
-                    }
-                    .buttonStyle(.borderedProminent)
-                }
-                .padding()
-
-                // Indicador de carga
+            Group {
                 if viewModel.isLoading {
                     ProgressView("Buscando personajes...")
-                        .padding()
-                }
+                } else if let errorMessage = viewModel.errorMessage {
+                    errorView(errorMessage)
+                } else if viewModel.characters.isEmpty && viewModel.hasSearched {
+                    ContentUnavailableView(
+                        "Personaje no encontrado",
+                        systemImage: "person.crop.circle.badge.questionmark",
+                        description: Text("No hemos encontrado personajes con ese nombre. Prueba otra búsqueda.")
+                    )
+                } else if viewModel.characters.isEmpty {
+                    ContentUnavailableView(
+                        "Busca personajes",
+                        systemImage: "magnifyingglass",
+                        description: Text("Escribe un nombre para comenzar.")
+                    )
+                
+                } else {
+                    List(viewModel.characters) { character in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(character.name)
+                                .font(.headline)
 
-                // Mensaje de error
-                if let errorMessage = viewModel.errorMessage {
-                    Text(errorMessage)
-                        .foregroundStyle(.red)
-                        .padding()
-                }
-
-                // Resultados
-                List(viewModel.characters) { character in
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(character.name)
-                            .font(.headline)
-
-                        Text("\(character.species) · \(character.status)")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            Text("\(character.species) · \(character.status)")
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
                     }
+                    .listStyle(.plain)
                 }
             }
             .navigationTitle("Rick and Morty")
+            .searchable(
+                text: $viewModel.query,
+                prompt: "Busca un personaje..."
+            )
+            .onSubmit(of: .search) {
+                viewModel.search()
+            }
+            .onChange(of: viewModel.query) { _, newValue in
+                if newValue.isEmpty {
+                    viewModel.cancelSearch()
+                    viewModel.clearResults()
+                }
+            }
+        }
+    }
+
+    private func errorView(_ message: String) -> some View {
+        ContentUnavailableView {
+            Label("Algo ha salido mal", systemImage: "wifi.exclamationmark")
+        } description: {
+            Text(message)
+        } actions: {
+            Button("Reintentar") {
+                viewModel.search()
+            }
+            .buttonStyle(.borderedProminent)
         }
     }
 }
-
-//#Preview {
-//    SearchView()
-//}
