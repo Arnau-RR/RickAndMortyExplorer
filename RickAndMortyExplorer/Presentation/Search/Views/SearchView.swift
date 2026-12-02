@@ -37,14 +37,7 @@ struct SearchView: View {
                 
                 } else {
                     List(viewModel.characters) { character in
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(character.name)
-                                .font(.headline)
-
-                            Text("\(character.species) · \(character.status)")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                        }
+                        CharacterRowView(character: character)
                     }
                     .listStyle(.plain)
                 }
