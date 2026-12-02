@@ -19,7 +19,10 @@ struct SearchView: View {
         NavigationStack {
             Group {
                 if viewModel.isLoading {
-                    ProgressView("Buscando personajes...")
+                    LoadingView(
+                            title: "Explorando el multiverso...",
+                            subtitle: "Buscando personajes"
+                        )
                 } else if let errorMessage = viewModel.errorMessage {
                     errorView(errorMessage)
                 } else if viewModel.characters.isEmpty && viewModel.hasSearched {

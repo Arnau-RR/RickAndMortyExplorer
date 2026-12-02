@@ -18,7 +18,10 @@ struct DetailView: View {
     var body: some View {
         Group {
             if viewModel.isLoading {
-                ProgressView("Cargando personaje...")
+                LoadingView(
+                       title: "Abriendo portal...",
+                       subtitle: "Cargando información del personaje"
+                   )
                 
             } else if let errorMessage = viewModel.errorMessage {
                 ContentUnavailableView(
