@@ -263,6 +263,10 @@ The application integrates **[Lottie](https://airbnb.io/lottie/)** to enhance th
 
 The animation is an additional UI enhancement, keeping the loading experience engaging without mixing animation concerns with the application's business logic.
 
+<p align="center">
+  <img src="Assets/lottie-animation-fluida.gif" width="300" alt="Interdimensional Portal Animation"/>
+</p>
+
 ---
 
 ## 🧪 Testing
