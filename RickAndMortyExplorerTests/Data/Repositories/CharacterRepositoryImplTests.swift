@@ -62,12 +62,30 @@ final class CharacterRepositoryImplTests: XCTestCase {
     }
     """
 
+    /// Respuesta de `/character/{id}`: un único objeto, sin "results".
+    private let validDetailJSON = """
+    {
+        "id": 1,
+        "name": "Rick Sanchez",
+        "status": "Alive",
+        "species": "Human",
+        "gender": "Male",
+        "origin": {
+            "name": "Earth"
+        },
+        "location": {
+            "name": "Earth"
+        },
+        "image": "https://example.com/rick.png"
+    }
+    """
+
     override func tearDown() {
         MockURLProtocol.reset()
         super.tearDown()
     }
 
-    // MARK: - Tests
+    // MARK: - Search Tests
 
     func testSearchCharactersReturnsMappedCharacters() async throws {
         // Given
@@ -90,33 +108,6 @@ final class CharacterRepositoryImplTests: XCTestCase {
         XCTAssertEqual(characters.first?.name, "Rick Sanchez")
         XCTAssertEqual(characters.first?.species, "Human")
         XCTAssertEqual(characters.first?.origin, "Earth")
-    }
-
-    func testSearchCharactersUsesCacheOnSecondSearch() async throws {
-        // Given
-        let counter = RequestCounter()
-
-        MockURLProtocol.setHandler { request in
-            counter.increment()
-
-            let response = self.makeHTTPResponse(
-                request: request,
-                statusCode: 200
-            )
-
-            return (response, Data(self.validJSON.utf8))
-        }
-
-        let repository = makeRepository()
-
-        // When
-        let firstResult = try await repository.searchCharacters(name: "Rick")
-        let secondResult = try await repository.searchCharacters(name: "rick")
-
-        // Then
-        XCTAssertEqual(firstResult.count, 1)
-        XCTAssertEqual(secondResult.count, 1)
-        XCTAssertEqual(counter.value, 1)
     }
 
     func testSearchCharactersReturnsEmptyArrayOn404() async throws {
@@ -192,7 +183,62 @@ final class CharacterRepositoryImplTests: XCTestCase {
         }
     }
 
-    // MARK: - Additional Cache Tests
+    func testSearchCharactersThrowsUnexpectedErrorOnMalformedJSON() async {
+        // Given
+        MockURLProtocol.setHandler { request in
+            let response = self.makeHTTPResponse(
+                request: request,
+                statusCode: 200
+            )
+
+            return (response, Data("{ not valid json".utf8))
+        }
+
+        let repository = makeRepository()
+
+        // When / Then
+        do {
+            _ = try await repository.searchCharacters(name: "Rick")
+            XCTFail("Expected an unexpected error")
+        } catch let error as SearchError {
+            if case .unexpected = error {
+                // Correct error
+            } else {
+                XCTFail("Expected SearchError.unexpected, got: \(error)")
+            }
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
+    }
+
+    // MARK: - Cache Tests
+
+    func testSearchCharactersUsesCacheOnSecondSearch() async throws {
+        // Given
+        let counter = RequestCounter()
+
+        MockURLProtocol.setHandler { request in
+            counter.increment()
+
+            let response = self.makeHTTPResponse(
+                request: request,
+                statusCode: 200
+            )
+
+            return (response, Data(self.validJSON.utf8))
+        }
+
+        let repository = makeRepository()
+
+        // When
+        let firstResult = try await repository.searchCharacters(name: "Rick")
+        let secondResult = try await repository.searchCharacters(name: "rick")
+
+        // Then
+        XCTAssertEqual(firstResult.count, 1)
+        XCTAssertEqual(secondResult.count, 1)
+        XCTAssertEqual(counter.value, 1)
+    }
 
     func testSearchCharactersCachesEmptyResultsAfter404() async throws {
         // Given
@@ -292,6 +338,30 @@ final class CharacterRepositoryImplTests: XCTestCase {
             XCTFail("Expected CancellationError, got: \(error)")
         }
     }
+
+    // MARK: - Detail Tests
+
+    func testGetCharacterReturnsMappedCharacter() async throws {
+        // Given
+        MockURLProtocol.setHandler { request in
+            let response = self.makeHTTPResponse(
+                request: request,
+                statusCode: 200
+            )
+
+            return (response, Data(self.validDetailJSON.utf8))
+        }
+
+        let repository = makeRepository()
+
+        // When
+        let character = try await repository.getCharacter(id: 1)
+
+        // Then
+        XCTAssertEqual(character.id, 1)
+        XCTAssertEqual(character.name, "Rick Sanchez")
+        XCTAssertEqual(character.origin, "Earth")
+    }
 }
 
 // MARK: - Mock URLProtocol
@@ -383,24 +453,5 @@ private final class RequestCounter: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         count += 1
-    }
-}
-
-// MARK: - Test Clock
-
-private final class TestClock: @unchecked Sendable {
-    private let lock = NSLock()
-    private var currentDate = Date()
-
-    var now: Date {
-        lock.lock()
-        defer { lock.unlock() }
-        return currentDate
-    }
-
-    func advance(by seconds: TimeInterval) {
-        lock.lock()
-        defer { lock.unlock() }
-        currentDate.addTimeInterval(seconds)
     }
 }

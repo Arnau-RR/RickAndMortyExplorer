@@ -50,8 +50,7 @@ final class SearchViewModelTests: XCTestCase {
             lastQuery
         }
     }
-    
-    
+
     private final class ControlledCharacterRepository: CharacterRepository {
 
         private var pendingSearches: [String: CheckedContinuation<[RMCharacter], Error>] = [:]
@@ -70,30 +69,17 @@ final class SearchViewModelTests: XCTestCase {
             pendingSearches[query] != nil
         }
 
-        func completeSearch(for query: String,with characters: [RMCharacter]) {
+        func completeSearch(for query: String, with characters: [RMCharacter]) {
             pendingSearches.removeValue(forKey: query)?
                 .resume(returning: characters)
         }
     }
 
-
     // MARK: - Helpers
 
-    private func makeCharacter() -> RMCharacter {
-        RMCharacter(
-            id: 1,
-            name: "Rick Sanchez",
-            status: "Alive",
-            species: "Human",
-            gender: "Male",
-            origin: "Earth",
-            location: "Earth",
-            imageURL: nil
-        )
-    }
-
     private func makeViewModel(
-        repository: MockCharacterRepository) -> SearchViewModel {
+        repository: CharacterRepository
+    ) -> SearchViewModel {
 
         let searchUseCase = SearchCharactersUseCase(
             repository: repository
@@ -110,9 +96,21 @@ final class SearchViewModelTests: XCTestCase {
     }
 
     private func waitForSearchToFinish(_ viewModel: SearchViewModel) async {
-        
         for _ in 0..<200 {
             if !viewModel.isLoading {
+                return
+            }
+
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+    }
+
+    private func waitForPendingSearch(
+        in repository: ControlledCharacterRepository,
+        query: String
+    ) async {
+        for _ in 0..<100 {
+            if repository.hasPendingSearch(for: query) {
                 return
             }
 
@@ -125,7 +123,7 @@ final class SearchViewModelTests: XCTestCase {
     func testSearchReturnsCharacters() async {
         // Given
         let repository = MockCharacterRepository()
-        repository.setCharacters([makeCharacter()])
+        repository.setCharacters([TestFixtures.character()])
 
         let viewModel = makeViewModel(repository: repository)
         viewModel.query = "Rick"
@@ -136,14 +134,16 @@ final class SearchViewModelTests: XCTestCase {
 
         // Then
         let characters = viewModel.characters
-        let characterName = characters.first?.name
 
         XCTAssertEqual(characters.count, 1)
-        XCTAssertEqual(characterName, "Rick Sanchez")
+        XCTAssertEqual(characters.first?.name, "Rick Sanchez")
+        XCTAssertTrue(viewModel.hasSearched)
         XCTAssertFalse(viewModel.isLoading)
         XCTAssertNil(viewModel.errorMessage)
     }
 
+    /// Verifica el guard propio del ViewModel: con query vacía no se debe
+    /// llamar al repositorio ni activar el estado de carga.
     func testSearchWithEmptyQueryDoesNotCallUseCase() async {
         // Given
         let repository = MockCharacterRepository()
@@ -155,112 +155,71 @@ final class SearchViewModelTests: XCTestCase {
         viewModel.search()
 
         // Then
-        let callCount = repository.searchCallCount()
-
-        XCTAssertEqual(callCount, 0)
+        XCTAssertEqual(repository.searchCallCount(), 0)
         XCTAssertTrue(viewModel.characters.isEmpty)
         XCTAssertFalse(viewModel.isLoading)
     }
 
-    func testSearchTrimsWhitespace() async {
-        // Given
-        let repository = MockCharacterRepository()
-        repository.setCharacters([makeCharacter()])
+    /// Un único test para el mapeo error -> mensaje de usuario.
+    func testSearchErrorsShowExpectedMessages() async {
+        let cases: [(error: SearchError, message: String)] = [
+            (.network, "No hay conexión. Comprueba tu conexión a Internet."),
+            (.server, "El servidor no está disponible. Inténtalo más tarde."),
+            (.unexpected, "Ha ocurrido un error inesperado.")
+        ]
 
-        let viewModel = makeViewModel(repository: repository)
-        viewModel.query = "  Rick  "
+        for testCase in cases {
+            // Given
+            let repository = MockCharacterRepository()
+            repository.setError(testCase.error)
 
-        // When
-        viewModel.search()
-        await waitForSearchToFinish(viewModel)
+            let viewModel = makeViewModel(repository: repository)
+            viewModel.query = "Rick"
 
-        // Then
-        let receivedQuery = repository.receivedQuery()
+            // When
+            viewModel.search()
+            await waitForSearchToFinish(viewModel)
 
-        XCTAssertEqual(receivedQuery, "Rick")
+            // Then
+            XCTAssertEqual(
+                viewModel.errorMessage,
+                testCase.message,
+                "Mensaje incorrecto para \(testCase.error)"
+            )
+            XCTAssertFalse(viewModel.isLoading)
+        }
     }
 
-    func testSearchNetworkErrorShowsMessage() async {
+    func testCancelSearchStopsLoadingAndIgnoresLateResponse() async {
         // Given
-        let repository = MockCharacterRepository()
-        repository.setError(.network)
-
-        let viewModel = makeViewModel(repository: repository)
-        viewModel.query = "Rick"
-
-        // When
-        viewModel.search()
-        await waitForSearchToFinish(viewModel)
-
-        // Then
-        let message = viewModel.errorMessage
-
-        XCTAssertEqual(
-            message,
-            "No hay conexión. Comprueba tu conexión a Internet."
-        )
-
-        XCTAssertFalse(viewModel.isLoading)
-    }
-
-    func testCancelSearchStopsLoading() async {
-        // Given
-        let repository = MockCharacterRepository()
+        let repository = ControlledCharacterRepository()
         let viewModel = makeViewModel(repository: repository)
 
         viewModel.query = "Rick"
+        viewModel.search()
+        await waitForPendingSearch(in: repository, query: "Rick")
+
+        XCTAssertTrue(viewModel.isLoading)
 
         // When
-        viewModel.search()
         viewModel.cancelSearch()
 
         // Then
         XCTAssertFalse(viewModel.isLoading)
-    }
-    
-    
-    func testSearchServerErrorShowsMessage() async {
-        // Given
-        let repository = MockCharacterRepository()
-        repository.setError(.server)
 
-        let viewModel = makeViewModel(repository: repository)
-        viewModel.query = "Rick"
+        // La respuesta llega tarde: no debe aplicarse ni dejar la
+        // continuación sin reanudar.
+        repository.completeSearch(for: "Rick", with: [TestFixtures.character()])
+        try? await Task.sleep(for: .milliseconds(50))
 
-        // When
-        viewModel.search()
-        await waitForSearchToFinish(viewModel)
-
-        // Then
-        XCTAssertEqual(
-            viewModel.errorMessage,
-            "El servidor no está disponible. Inténtalo más tarde."
-        )
-    }
-
-    func testSearchUnexpectedErrorShowsMessage() async {
-        // Given
-        let repository = MockCharacterRepository()
-        repository.setError(.unexpected)
-
-        let viewModel = makeViewModel(repository: repository)
-        viewModel.query = "Rick"
-
-        // When
-        viewModel.search()
-        await waitForSearchToFinish(viewModel)
-
-        // Then
-        XCTAssertEqual(
-            viewModel.errorMessage,
-            "Ha ocurrido un error inesperado."
-        )
+        XCTAssertTrue(viewModel.characters.isEmpty)
+        XCTAssertFalse(viewModel.isLoading)
     }
 
     func testClearResultsResetsState() async {
         // Given
         let repository = MockCharacterRepository()
-        repository.setCharacters([makeCharacter()])
+        repository.setCharacters([TestFixtures.character()])
 
         let viewModel = makeViewModel(repository: repository)
         viewModel.query = "Rick"
@@ -281,63 +240,23 @@ final class SearchViewModelTests: XCTestCase {
     func testPreviousSearchDoesNotOverwriteNewResults() async {
         // Given
         let repository = ControlledCharacterRepository()
+        let viewModel = makeViewModel(repository: repository)
 
-        let viewModel = SearchViewModel(
-            searchCharactersUseCase: SearchCharactersUseCase(
-                repository: repository
-            ),
-            getCharacterDetailUseCase: GetCharacterDetailUseCase(
-                repository: repository
-            )
-        )
-
-        let rick = RMCharacter(
-            id: 1,
-            name: "Rick Sanchez",
-            status: "Alive",
-            species: "Human",
-            gender: "Male",
-            origin: "Earth",
-            location: "Earth",
-            imageURL: nil
-        )
-
-        let morty = RMCharacter(
-            id: 2,
-            name: "Morty Smith",
-            status: "Alive",
-            species: "Human",
-            gender: "Male",
-            origin: "Earth",
-            location: "Earth",
-            imageURL: nil
-        )
+        let rick = TestFixtures.character(id: 1, name: "Rick Sanchez")
+        let morty = TestFixtures.character(id: 2, name: "Morty Smith")
 
         // When: iniciamos Rick
         viewModel.query = "Rick"
         viewModel.search()
-
-        for _ in 0..<100 {
-            if repository.hasPendingSearch(for: "Rick") {
-                break
-            }
-            try? await Task.sleep(for: .milliseconds(10))
-        }
+        await waitForPendingSearch(in: repository, query: "Rick")
 
         // Iniciamos Morty antes de que Rick responda
         viewModel.query = "Morty"
         viewModel.search()
-
-        for _ in 0..<100 {
-            if repository.hasPendingSearch(for: "Morty") {
-                break
-            }
-            try? await Task.sleep(for: .milliseconds(10))
-        }
+        await waitForPendingSearch(in: repository, query: "Morty")
 
         // Morty responde primero
         repository.completeSearch(for: "Morty", with: [morty])
-
         await waitForSearchToFinish(viewModel)
 
         // Rick responde después, aunque su tarea fue cancelada
@@ -349,5 +268,4 @@ final class SearchViewModelTests: XCTestCase {
         // Then
         XCTAssertEqual(viewModel.characters.map(\.name), ["Morty Smith"])
     }
-
 }

@@ -42,19 +42,7 @@ final class SearchCharactersUseCaseTests: XCTestCase {
     func testSearchCharactersReturnsCharacters() async throws {
         // Given
         let repository = MockCharacterRepository()
-
-        repository.charactersToReturn = [
-            RMCharacter(
-                id: 1,
-                name: "Rick Sanchez",
-                status: "Alive",
-                species: "Human",
-                gender: "Male",
-                origin: "Earth",
-                location: "Earth",
-                imageURL: nil
-            )
-        ]
+        repository.charactersToReturn = [TestFixtures.character()]
 
         let sut = SearchCharactersUseCase(repository: repository)
 
