@@ -10,21 +10,6 @@ import XCTest
 
 final class CharacterCacheTests: XCTestCase {
 
-    // MARK: - Helpers
-
-    private func makeCharacter() -> RMCharacter {
-        RMCharacter(
-            id: 1,
-            name: "Rick Sanchez",
-            status: "Alive",
-            species: "Human",
-            gender: "Male",
-            origin: "Earth",
-            location: "Earth",
-            imageURL: nil
-        )
-    }
-
     // MARK: - Tests
 
     func testCacheReturnsNilWhenEntryDoesNotExist() async {
@@ -40,7 +25,7 @@ final class CharacterCacheTests: XCTestCase {
 
     func testCacheStoresAndReturnsCharacters() async {
         // Given
-        let character = makeCharacter()
+        let character = TestFixtures.character()
         let cache = CharacterCache()
 
         // When
@@ -60,10 +45,8 @@ final class CharacterCacheTests: XCTestCase {
             now: { clock.now }
         )
 
-        let character = makeCharacter()
-
         // When
-        await cache.insert([character], for: "rick")
+        await cache.insert([TestFixtures.character()], for: "rick")
 
         clock.advance(by: 181)
 
@@ -89,32 +72,14 @@ final class CharacterCacheTests: XCTestCase {
     func testClearRemovesAllEntries() async {
         // Given
         let cache = CharacterCache()
-        let character = makeCharacter()
 
         // When
-        await cache.insert([character], for: "rick")
+        await cache.insert([TestFixtures.character()], for: "rick")
         await cache.clear()
 
         let result = await cache.value(for: "rick")
 
         // Then
         XCTAssertNil(result)
-    }
-}
-
-private final class TestClock: @unchecked Sendable {
-    private let lock = NSLock()
-    private var currentDate = Date()
-
-    var now: Date {
-        lock.lock()
-        defer { lock.unlock() }
-        return currentDate
-    }
-
-    func advance(by seconds: TimeInterval) {
-        lock.lock()
-        defer { lock.unlock() }
-        currentDate.addTimeInterval(seconds)
     }
 }
