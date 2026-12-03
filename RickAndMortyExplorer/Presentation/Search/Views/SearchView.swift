@@ -20,22 +20,22 @@ struct SearchView: View {
             Group {
                 if viewModel.isLoading {
                     LoadingView(
-                            title: "Explorando el multiverso...",
-                            subtitle: "Buscando personajes"
+                            title: String(localized: "loading.exploring_multiverse"),
+                            subtitle: String(localized: "loading.searching_characters")
                         )
                 } else if let errorMessage = viewModel.errorMessage {
                     errorView(errorMessage)
                 } else if viewModel.characters.isEmpty && viewModel.hasSearched {
                     ContentUnavailableView(
-                        "Personaje no encontrado",
+                        String(localized: "search.not_found.title"),
                         systemImage: "person.crop.circle.badge.questionmark",
-                        description: Text("No hemos encontrado personajes con ese nombre. Prueba otra búsqueda.")
+                        description: Text(String(localized: "search.not_found.message"))
                     )
                 } else if viewModel.characters.isEmpty {
                     ContentUnavailableView(
-                        "Busca personajes",
+                        String(localized: "search.empty.title"),
                         systemImage: "magnifyingglass",
-                        description: Text("Escribe un nombre para comenzar.")
+                        description: Text(String(localized: "search.empty.message"))
                     )
                 
                 } else {
@@ -54,7 +54,7 @@ struct SearchView: View {
             .navigationTitle("Rick and Morty")
             .searchable(
                 text: $viewModel.query,
-                prompt: "Busca un personaje..."
+                prompt: String(localized: "search.placeholder")
             )
             .onSubmit(of: .search) {
                 viewModel.search()
@@ -70,11 +70,11 @@ struct SearchView: View {
 
     private func errorView(_ message: String) -> some View {
         ContentUnavailableView {
-            Label("Algo ha salido mal", systemImage: "wifi.exclamationmark")
+            Label(String(localized: "error.generic.title"), systemImage: "wifi.exclamationmark")
         } description: {
             Text(message)
         } actions: {
-            Button("Reintentar") {
+            Button(String(localized: "error.retry")) {
                 viewModel.search()
             }
             .buttonStyle(.borderedProminent)
