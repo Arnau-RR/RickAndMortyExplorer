@@ -17,18 +17,22 @@ actor CharacterCache {
     private var storage: [String: CacheEntry] = [:]
 
     private let ttl: TimeInterval
+    private let now: () -> Date
 
-    init(ttl: TimeInterval = 180) {
+    init(
+        ttl: TimeInterval = 180,
+        now: @escaping () -> Date = Date.init
+    ) {
         self.ttl = ttl
+        self.now = now
     }
 
     func value(for query: String) -> [RMCharacter]? {
-
         guard let entry = storage[query] else {
             return nil
         }
 
-        guard Date() < entry.expirationDate else {
+        guard now() < entry.expirationDate else {
             storage.removeValue(forKey: query)
             return nil
         }
@@ -36,13 +40,10 @@ actor CharacterCache {
         return entry.characters
     }
 
-    func insert(
-        _ characters: [RMCharacter],
-        for query: String
-    ) {
+    func insert(_ characters: [RMCharacter], for query: String) {
         let entry = CacheEntry(
             characters: characters,
-            expirationDate: Date().addingTimeInterval(ttl)
+            expirationDate: now().addingTimeInterval(ttl)
         )
 
         storage[query] = entry

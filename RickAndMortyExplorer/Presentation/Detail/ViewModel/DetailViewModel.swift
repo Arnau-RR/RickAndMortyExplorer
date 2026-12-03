@@ -5,6 +5,7 @@
 //  Created by Arnau Rivas on 02/12/2026.
 //
 
+
 import Foundation
 import Combine
 
@@ -18,6 +19,8 @@ final class DetailViewModel: ObservableObject {
     private let getCharacterDetailUseCase: GetCharacterDetailUseCase
     private let characterID: Int
 
+    private var loadTask: Task<Void, Never>?
+
     init(
         characterID: Int,
         getCharacterDetailUseCase: GetCharacterDetailUseCase
@@ -27,12 +30,18 @@ final class DetailViewModel: ObservableObject {
     }
 
     func loadCharacter() {
+        // Avoid duplicate requests
+        guard character == nil, loadTask == nil else {
+            return
+        }
+
         isLoading = true
         errorMessage = nil
 
-        Task {
+        loadTask = Task {
             defer {
                 isLoading = false
+                loadTask = nil
             }
 
             do {
@@ -47,3 +56,4 @@ final class DetailViewModel: ObservableObject {
         }
     }
 }
+

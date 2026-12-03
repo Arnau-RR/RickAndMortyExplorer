@@ -45,6 +45,7 @@ final class SearchViewModel: ObservableObject {
         guard !searchQuery.isEmpty else {
             characters = []
             errorMessage = nil
+            hasSearched = false
             isLoading = false
             return
         }
