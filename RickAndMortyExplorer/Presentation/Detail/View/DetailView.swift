@@ -19,8 +19,8 @@ struct DetailView: View {
         Group {
             if viewModel.isLoading {
                 LoadingView(
-                       title: "Abriendo portal...",
-                       subtitle: "Cargando información del personaje"
+                       title: String(localized: "loading.opening_portal"),
+                       subtitle: String(localized: "loading.character_information")
                    )
                 
             } else if let errorMessage = viewModel.errorMessage {
@@ -53,11 +53,11 @@ struct DetailView: View {
                         
                         GlassCard {
                             Group {
-                                DetailRow(title: "Status", value: character.status)
-                                DetailRow(title: "Species", value: character.species)
-                                DetailRow(title: "Gender", value: character.gender)
-                                DetailRow(title: "Origin", value: character.origin)
-                                DetailRow(title: "Location", value: character.location)
+                                DetailRow(title: String(localized: "detail.status"), value: character.status)
+                                DetailRow(title: String(localized: "detail.species"), value: character.species)
+                                DetailRow(title: String(localized: "detail.gender"), value: character.gender)
+                                DetailRow(title: String(localized: "detail.origin"), value: character.origin)
+                                DetailRow(title: String(localized: "detail.location"), value: character.location)
                             }
                         }
                     }
@@ -67,12 +67,12 @@ struct DetailView: View {
                 
             } else {
                 ContentUnavailableView(
-                    "Personaje no disponible",
+                    String(localized: "detail.unavailable"),
                     systemImage: "person.crop.circle.badge.questionmark"
                 )
             }
         }
-        .navigationTitle("Detalle")
+        .navigationTitle(String(localized: "detail.navigation_title"))
         .navigationBarTitleDisplayMode(.inline)
         .task {
             viewModel.loadCharacter()
