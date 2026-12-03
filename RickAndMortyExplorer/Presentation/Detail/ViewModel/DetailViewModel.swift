@@ -51,7 +51,7 @@ final class DetailViewModel: ObservableObject {
             } catch is CancellationError {
                 return
             } catch {
-                errorMessage = "No se ha podido cargar el personaje."
+                errorMessage = String(localized: "error.character_loading")
             }
         }
     }

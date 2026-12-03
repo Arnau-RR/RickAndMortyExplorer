@@ -45,7 +45,7 @@ struct CharacterRowView: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
 
-                Text("Origin: \(character.origin)")
+                Text(String(format: String(localized: "character.origin"), character.origin))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

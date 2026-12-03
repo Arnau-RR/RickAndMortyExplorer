@@ -78,19 +78,19 @@ final class SearchViewModel: ObservableObject {
 
             } catch SearchError.network {
                 guard currentSearchID == searchID else { return }
-                errorMessage = "No hay conexión. Comprueba tu conexión a Internet."
+                errorMessage = String(localized: "error.network")
 
             } catch SearchError.server {
                 guard currentSearchID == searchID else { return }
-                errorMessage = "El servidor no está disponible. Inténtalo más tarde."
+                errorMessage = String(localized: "error.server")
 
             } catch SearchError.unexpected {
                 guard currentSearchID == searchID else { return }
-                errorMessage = "Ha ocurrido un error inesperado."
+                errorMessage = String(localized: "error.unexpected")
 
             } catch {
                 guard currentSearchID == searchID else { return }
-                errorMessage = "No se han podido cargar los personajes."
+                errorMessage = String(localized: "error.search_loading")
             }
 
         }

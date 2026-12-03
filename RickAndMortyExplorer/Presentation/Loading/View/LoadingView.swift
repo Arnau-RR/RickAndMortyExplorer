@@ -9,8 +9,8 @@ import SwiftUI
 
 struct LoadingView: View {
 
-    var title: String = "Explorando el multiverso..."
-    var subtitle: String = "Buscando personajes"
+    var title: String = String(localized: "loading.exploring_multiverse")
+    var subtitle: String = String(localized: "loading.searching_characters")
 
     var body: some View {
         ZStack {
