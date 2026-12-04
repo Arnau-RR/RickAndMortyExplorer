@@ -22,7 +22,21 @@
     },
   ],
   "files": [
-    { "kind": "folder", "path": "RickAndMortyExplorer", "target-membership": [ "RickAndMortyExplorer" ] },
+    {
+      "kind": "folder",
+      "path": "RickAndMortyExplorer",
+      "target-membership": [
+        "RickAndMortyExplorer",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "RickAndMortyExplorerTests",
+          "inclusions": [
+            "Localizable.xcstrings",
+          ],
+        },
+      ],
+    },
     { "kind": "folder", "path": "RickAndMortyExplorerTests", "target-membership": [ "RickAndMortyExplorerTests" ] },
     {
       "kind": "group",
