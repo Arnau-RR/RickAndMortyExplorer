@@ -163,9 +163,9 @@ final class SearchViewModelTests: XCTestCase {
     /// Un único test para el mapeo error -> mensaje de usuario.
     func testSearchErrorsShowExpectedMessages() async {
         let cases: [(error: SearchError, message: String)] = [
-            (.network, "No hay conexión. Comprueba tu conexión a Internet."),
-            (.server, "El servidor no está disponible. Inténtalo más tarde."),
-            (.unexpected, "Ha ocurrido un error inesperado.")
+            (.network, String(localized: "error.network")),
+            (.server, String(localized: "error.server")),
+            (.unexpected, String(localized: "error.unexpected"))
         ]
 
         for testCase in cases {
